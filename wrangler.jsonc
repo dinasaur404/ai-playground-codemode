@@ -1,0 +1,71 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "workers-ai-playground",
+  "account_id": "",
+  "main": "src/server.ts",
+  "compatibility_date": "2025-10-08",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "experimental",
+    "enable_ctx_exports",
+  ],
+
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/agents/*"],
+  },
+  "ai": {
+    "binding": "AI",
+    "remote": true,
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "class_name": "Playground",
+        "name": "Playground",
+      },
+      {
+        "class_name": "PlaygroundCodeMode",
+        "name": "PlaygroundCodeMode",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "new_sqlite_classes": ["Playground"],
+      "tag": "v1",
+    },
+    {
+      "new_sqlite_classes": ["PlaygroundCodeMode"],
+      "tag": "v2",
+    },
+  ],
+  "worker_loaders": [
+    {
+      "binding": "LOADER",
+    },
+  ],
+  "services": [
+    {
+      "binding": "globalOutbound",
+      "service": "workers-ai-playground",
+      "entrypoint": "globalOutbound",
+    },
+    {
+      "binding": "CodeModeProxy",
+      "service": "workers-ai-playground",
+      "entrypoint": "CodeModeProxy",
+    },
+  ],
+  "observability": {
+    "logs": {
+      "enabled": true,
+    },
+    "traces": {
+      "enabled": true,
+    },
+  },
+  "vars": {
+    "HOST": "http://localhost:5173",
+  },
+}
