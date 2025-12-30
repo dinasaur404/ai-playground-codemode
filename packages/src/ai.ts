@@ -23,7 +23,7 @@ export class CodeModeProxy extends WorkerEntrypoint<
     const stub = (await getAgentByName(
       // @ts-expect-error
       env[this.ctx.props.binding] as DurableObjectNamespace<T>,
-      this.ctx.props.name
+      this.ctx.props.name,
     )) as DurableObjectStub;
     // @ts-expect-error
     return stub[this.ctx.props.callback](options.functionName, options.args);
@@ -61,7 +61,7 @@ export async function experimental_codemode(options: {
   const codemodeTool = tool({
     description: "codemode: a tool that can generate code to achieve a goal",
     inputSchema: z.object({
-      functionDescription: z.string()
+      functionDescription: z.string(),
     }),
     outputSchema: z.object({
       code: z.string(),
@@ -69,26 +69,26 @@ export async function experimental_codemode(options: {
       codegenUsage: z
         .object({
           inputTokens: z.number(),
-          outputTokens: z.number()
+          outputTokens: z.number(),
         })
-        .optional()
+        .optional(),
     }),
     execute: async ({ functionDescription }) => {
       let generatedCode = "";
       try {
         console.log(
           "[codemode] Starting code generation for:",
-          functionDescription
+          functionDescription,
         );
         console.log(
           "[codemode] OPENAI_API_KEY present:",
-          !!process.env.OPENAI_API_KEY
+          !!process.env.OPENAI_API_KEY,
         );
 
         const response = await generateObject({
           model: openai("gpt-4.1"),
           schema: z.object({
-            code: z.string()
+            code: z.string(),
           }),
           prompt: `You are an expert JavaScript developer. Generate an async function to accomplish the user's request.
 
@@ -132,20 +132,20 @@ ${generatedTypes}
 
 Generate an async function (no parameters) that accomplishes the goal.
 
-User request: ${functionDescription}` // insert ts types for the tools here
+User request: ${functionDescription}`, // insert ts types for the tools here
         });
 
         generatedCode = response.object.code || "";
         console.log(
           "[codemode] GPT-4.1 generated code:",
-          generatedCode.substring(0, 200)
+          generatedCode.substring(0, 200),
         );
 
         // Extract GPT-4.1 usage for tracking
         const codegenUsage = response.usage
           ? {
               inputTokens: response.usage.inputTokens || 0,
-              outputTokens: response.usage.outputTokens || 0
+              outputTokens: response.usage.outputTokens || 0,
             }
           : undefined;
 
@@ -153,14 +153,14 @@ User request: ${functionDescription}` // insert ts types for the tools here
         const evaluator = createEvaluator(generatedCode, {
           proxy: options.proxy,
           loader: options.loader,
-          globalOutbound: options.globalOutbound
+          globalOutbound: options.globalOutbound,
         });
 
         console.log("[codemode] Executing generated code...");
         const result = await evaluator();
         console.log(
           "[codemode] Execution result:",
-          JSON.stringify(result)?.substring(0, 500)
+          JSON.stringify(result)?.substring(0, 500),
         );
 
         return { code: response.object.code, result, codegenUsage };
@@ -172,10 +172,10 @@ User request: ${functionDescription}` // insert ts types for the tools here
         return {
           code: generatedCode,
           result: { error: err.message, stack: err.stack },
-          codegenUsage: undefined
+          codegenUsage: undefined,
         };
       }
-    }
+    },
   });
 
   return { prompt, tools: { codemode: codemodeTool } };
@@ -187,17 +187,15 @@ function createEvaluator(
     loader: WorkerLoader;
     proxy: Fetcher<CodeModeProxy>;
     globalOutbound?: Fetcher;
-  }
+  },
 ) {
   return async () => {
     const workerId = `code-${Math.random()}`;
     console.log("[codemode] Executing in single chain with ID:", workerId);
 
     try {
-      // WORKAROUND for EW-9769: Chain everything in a single expression
-      // to avoid timing issues between loader.get() and evaluate()
-      // across DO request boundaries in production.
-      // See: https://jira.cfdata.org/browse/EW-9769
+      // Chain everything in a single expression to avoid timing issues
+      // between loader.get() and evaluate() across DO request boundaries
       const worker = options.loader.get(workerId, () => {
         return {
           compatibilityDate: "2025-06-01",
@@ -235,12 +233,12 @@ export default class CodeModeWorker extends WorkerEntrypoint {
   }
 }
             
-        `
+        `,
           },
           env: {
-            CodeModeProxy: options.proxy
+            CodeModeProxy: options.proxy,
           },
-          globalOutbound: options.globalOutbound || undefined
+          globalOutbound: options.globalOutbound || undefined,
         };
       });
       // @ts-expect-error evaluate() is a custom method on our dynamic worker
@@ -274,13 +272,13 @@ async function generateTypes(tools: ToolSet) {
       // JSON Schema available
       inputJsonType = compileJsonSchemaToTs(
         inputSchema.jsonSchema as Parameters<typeof compileJsonSchemaToTs>[0],
-        `${toCamelCase(toolName)}Input`
+        `${toCamelCase(toolName)}Input`,
       );
     } else {
       // Try to use Zod schema directly
       inputJsonType = zodSchemaToTs(
         inputSchema,
-        `${toCamelCase(toolName)}Input`
+        `${toCamelCase(toolName)}Input`,
       );
     }
 
@@ -293,12 +291,12 @@ async function generateTypes(tools: ToolSet) {
     if (outputSchema?.jsonSchema) {
       outputJsonType = compileJsonSchemaToTs(
         outputSchema.jsonSchema as Parameters<typeof compileJsonSchemaToTs>[0],
-        `${toCamelCase(toolName)}Output`
+        `${toCamelCase(toolName)}Output`,
       );
     } else if (outputSchema) {
       outputJsonType = zodSchemaToTs(
         outputSchema,
-        `${toCamelCase(toolName)}Output`
+        `${toCamelCase(toolName)}Output`,
       );
     } else {
       outputJsonType = `interface ${toCamelCase(toolName)}Output { [key: string]: any }`;
